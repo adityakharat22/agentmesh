@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: agentmesh-api
+    runtime: docker
+    plan: free
+    dockerContext: .
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: AGENTMESH_FRONTEND_ORIGIN
+        sync: false

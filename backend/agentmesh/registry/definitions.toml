@@ -1,0 +1,71 @@
+[[capabilities]]
+id = "plan-tasks"
+description = "Propose a bounded sequence of tasks for the requested brief."
+
+[[capabilities]]
+id = "supervise-run"
+description = "Track progress and decide when the brief is complete."
+
+[[capabilities]]
+id = "research-catalog"
+description = "Find relevant evidence in the curated document catalog."
+
+[[capabilities]]
+id = "draft-brief"
+description = "Write a technical comparison grounded in the available evidence."
+
+[[capabilities]]
+id = "review-brief"
+description = "Check required sections and source IDs."
+
+[[tools]]
+id = "search-catalog"
+description = "Retrieve excerpts and source IDs from the curated catalog."
+
+[[agents]]
+id = "brief-planner"
+role = "planner"
+prompt = "Plan a technical decision brief as a bounded sequence of research, drafting, and review tasks."
+capability_ids = ["plan-tasks"]
+
+[[agents]]
+id = "brief-supervisor"
+role = "supervisor"
+prompt = "Track the plan and mark the brief complete once the evidence, draft, and review are available."
+capability_ids = ["supervise-run"]
+
+[[agents]]
+id = "catalog-researcher"
+role = "worker"
+prompt = "Retrieve relevant catalog excerpts and retain the source ID for every excerpt used."
+capability_ids = ["research-catalog"]
+allowed_tool_ids = ["search-catalog"]
+priority = 10
+
+[[agents]]
+id = "secondary-researcher"
+role = "worker"
+prompt = "Search the curated catalog for evidence that addresses the comparison criteria."
+capability_ids = ["research-catalog"]
+allowed_tool_ids = ["search-catalog"]
+
+[[agents]]
+id = "brief-writer"
+role = "worker"
+prompt = "Draft the decision brief using the retrieved excerpts and cite their source IDs."
+capability_ids = ["draft-brief"]
+
+[[agents]]
+id = "brief-reviewer"
+role = "worker"
+prompt = "Check that the brief addresses the comparison criteria and cites only retrieved source IDs."
+capability_ids = ["review-brief"]
+
+[[workflows]]
+id = "technical-decision-brief"
+version = 1
+description = "Produce a cited technical decision brief from a curated catalog."
+planner_agent_id = "brief-planner"
+supervisor_agent_id = "brief-supervisor"
+worker_agent_ids = ["catalog-researcher", "secondary-researcher", "brief-writer", "brief-reviewer"]
+task_capability_ids = ["research-catalog", "draft-brief", "review-brief"]
