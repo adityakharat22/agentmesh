@@ -5,10 +5,17 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 from agentmesh.orchestration.events import ProgressType
+from agentmesh.orchestration.handoffs import AgentHandoff
+from agentmesh.tools.catalog import CatalogResult
 from agentmesh.workflows.decision_brief import DecisionBrief
 
-RunStatus = Literal["queued", "running", "succeeded", "failed"]
-EventType = Literal[ProgressType, "run_queued", "run_started", "run_succeeded", "run_failed"]
+RunStatus = Literal["queued", "running", "awaiting_approval", "succeeded", "failed"]
+EventType = Literal[
+    ProgressType, "run_queued", "run_started", "run_succeeded", "run_failed",
+    "approval_requested", "approval_approved", "approval_rejected", "approval_expired",
+]
+ApprovalChoice = Literal["approve", "reject"]
+ApprovalDecision = Literal["approved", "rejected", "expired"]
 
 
 class WorkflowSample(BaseModel):
@@ -35,6 +42,10 @@ class RunCreated(BaseModel):
     status: Literal["queued"] = "queued"
 
 
+class RunResumed(BaseModel):
+    run_id: UUID
+
+
 class RunEvent(BaseModel):
     model_config = ConfigDict(frozen=True)
 
@@ -49,6 +60,12 @@ class RunEvent(BaseModel):
     tool_id: str | None = None
     source_count: int | None = None
     error_code: str | None = None
+    duration_ms: float | None = None
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+    total_tokens: int | None = None
+    handoffs: tuple[AgentHandoff, ...] = ()
+    model_id: str | None = None
 
 
 class CitedSource(BaseModel):
@@ -70,3 +87,31 @@ class RunSnapshot(BaseModel):
     brief: DecisionBrief | None
     sources: tuple[CitedSource, ...]
     error: RunFailure | None
+    approval_required: bool = False
+    approval_decision: ApprovalDecision | None = None
+    catalog: CatalogResult | None = None
+
+
+class ApprovalInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    decision: ApprovalChoice
+
+
+class ApprovalAudit(BaseModel):
+    expires_at: datetime
+    decision: ApprovalDecision | None
+    decided_at: datetime | None
+    actor: Literal["operator", "system"] | None
+
+
+class OperatorRunSummary(BaseModel):
+    run_id: UUID
+    status: RunStatus
+    created_at: datetime
+
+
+class OperatorRunDetail(BaseModel):
+    run: RunSnapshot
+    approval: ApprovalAudit | None
+    candidate: DecisionBrief | None

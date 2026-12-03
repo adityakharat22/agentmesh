@@ -39,6 +39,17 @@ def parse_events(stream: str) -> list[dict]:
     return [json.loads(data) for data in re.findall(r"^data: (.+)$", stream, re.MULTILINE)]
 
 
+def test_operator_routes_require_explicit_configuration(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("AGENTMESH_OPERATOR_TOKEN", raising=False)
+
+    async def check() -> None:
+        async with client() as test_client:
+            response = await test_client.get(f"{PREFIX}/operator/runs", headers={"Authorization": "Bearer test"})
+            assert response.status_code == 404
+
+    asyncio.run(check())
+
+
 def test_fixture_launch_and_authenticated_event_replay(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(main, "RunService", partial(service.RunService, fixture_delay=0))
 
@@ -65,6 +76,21 @@ def test_fixture_launch_and_authenticated_event_replay(monkeypatch: pytest.Monke
             research = next(event for event in events if event["type"] == "task_started")
             assert research["agent_id"] == "catalog-researcher"
             assert research["eligible_agent_ids"] == ["catalog-researcher", "secondary-researcher"]
+            assert research["handoffs"] == []
+            started = {event["task_id"]: event for event in events if event["type"] == "task_started"}
+            handoffs = [message for event in started.values() for message in event["handoffs"]]
+            assert {(m["source_task_id"], m["task_id"], m["hop"]) for m in handoffs} == {
+                ("research", "draft", 1), ("research", "review", 1), ("draft", "review", 2),
+            }
+            assert len({m["message_id"] for m in handoffs}) == 3
+            for message in handoffs:
+                assert message["correlation_id"] == path.rsplit("/", 1)[-1]
+                assert message["sender_agent_id"] == started[message["source_task_id"]]["agent_id"]
+                assert message["receiver_agent_id"] == started[message["task_id"]]["agent_id"]
+                assert {
+                    "version", "correlation_id", "message_id", "sender_agent_id", "receiver_agent_id",
+                    "source_task_id", "task_id", "hop",
+                } == message.keys()
             tool = next(event for event in events if event["type"] == "tool_completed")
             assert tool["tool_id"] == "search-catalog"
             assert tool["source_count"] == 2
@@ -96,6 +122,28 @@ def test_launch_rejects_unsupported_and_oversized_inputs() -> None:
             assert [response.status_code for response in (
                 unsupported, invalid, oversized, invalid_type
             )] == [404, 422, 413, 415]
+
+    asyncio.run(check())
+
+
+def test_event_replay_rejects_invalid_cursors_and_returns_empty_after_terminal(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(main, "RunService", partial(service.RunService, fixture_delay=0))
+
+    async def check() -> None:
+        async with client() as test_client:
+            path, auth = await launch(test_client)
+            url = f"{path}/events"
+            for cursor in ("-1", "not-a-sequence"):
+                response = await test_client.get(url, headers={**auth, "Last-Event-ID": cursor})
+                assert response.status_code == 422
+            finished = await test_client.get(url, headers=auth)
+            last_event = parse_events(finished.text)[-1]
+            assert last_event["type"] == "run_succeeded"
+            replay = await test_client.get(url, headers={**auth, "Last-Event-ID": str(last_event["sequence"])})
+            assert replay.status_code == 200
+            assert replay.text == ""
 
     asyncio.run(check())
 

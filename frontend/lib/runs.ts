@@ -1,9 +1,9 @@
-const API_URL = (process.env.NEXT_PUBLIC_AGENTMESH_API_URL ?? "http://127.0.0.1:8000").replace(/\/$/, "");
+export const API_URL = (process.env.NEXT_PUBLIC_AGENTMESH_API_URL ?? "http://127.0.0.1:8000").replace(/\/$/, "");
 const RUNS_URL = `${API_URL}/api/v1/runs`;
 export const API_STARTUP_TIMEOUT_MS = 90_000;
 const CATALOG_RETRY_DELAYS = [0, 1000, 2000, 4000, 8000, 10000, 10000, 10000, 10000];
 
-export type RunStatus = "queued" | "running" | "succeeded" | "failed";
+export type RunStatus = "queued" | "running" | "awaiting_approval" | "succeeded" | "failed";
 
 export interface Workflow {
   id: string;
@@ -21,12 +21,25 @@ export interface RunHandle {
   status: "queued";
 }
 
+export interface AgentHandoff {
+  version: "1";
+  correlation_id: string;
+  message_id: string;
+  sender_agent_id: string;
+  receiver_agent_id: string;
+  source_task_id: string;
+  task_id: string;
+  hop: number;
+}
+
 export interface RunEvent {
   run_id: string;
   sequence: number;
   timestamp: string;
   type: "run_queued" | "run_started" | "plan_started" | "plan_completed" | "task_started"
-    | "task_completed" | "tool_completed" | "run_succeeded" | "run_failed";
+    | "task_completed" | "tool_completed" | "run_succeeded" | "run_failed"
+    | "plan_failed" | "task_failed" | "tool_failed" | "model_usage" | "model_fallback"
+    | "approval_requested" | "approval_approved" | "approval_rejected" | "approval_expired";
   task_id: string | null;
   capability_id: string | null;
   agent_id: string | null;
@@ -34,15 +47,24 @@ export interface RunEvent {
   tool_id: string | null;
   source_count: number | null;
   error_code: string | null;
+  duration_ms?: number | null;
+  input_tokens?: number | null;
+  output_tokens?: number | null;
+  total_tokens?: number | null;
+  handoffs?: AgentHandoff[];
+  model_id?: string | null;
 }
 
 export interface RunSnapshot {
   run_id: string;
+  workflow_id?: string;
+  workflow_version?: number;
   status: RunStatus;
   events: RunEvent[];
   brief: { summary: string; comparison: string; recommendation: string; cited_source_ids: string[] } | null;
   sources: { source_id: string; title: string }[];
   error: { code: string; message: string } | null;
+  catalog?: { catalog_version: number; excerpts: { source_id: string; title: string; excerpt: string }[] } | null;
 }
 
 class ApiError extends Error {
@@ -51,7 +73,7 @@ class ApiError extends Error {
   }
 }
 
-async function requireResponse(response: Response): Promise<Response> {
+export async function requireResponse(response: Response): Promise<Response> {
   if (response.ok) return response;
   const error = await response.json().catch(() => null);
   const detail = typeof error?.detail === "string" ? error.detail : "The run API is unavailable.";

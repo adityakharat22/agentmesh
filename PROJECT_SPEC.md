@@ -52,12 +52,18 @@ flowchart LR
 | --- | --- |
 | HTTP and web | FastAPI validates requests with Pydantic and exposes status, result, and SSE endpoints. Next.js, TypeScript, and Tailwind provide the dashboard. React Flow renders workflow topology. |
 | Registries | Load and validate versioned definitions, including agent IDs, capabilities, prompt or model settings, allowed tool IDs, and workflow versions. Keep executable code registered on the server. |
-| Orchestration | LangGraph owns graph transitions and execution state. The planner proposes tasks, the supervisor controls progression and termination, and the router chooses an eligible agent. Use Python asyncio for I/O and V2 bounded concurrency. |
+| Orchestration | LangGraph owns graph transitions and execution state. The planner proposes tasks, the supervisor controls progression and termination, and the router chooses an eligible agent. Use Python asyncio for I/O and V2 bounded concurrency. In V3, the executor validates versioned in-process handoffs against the run, worker roster, and committed task dependencies before passing artifacts to a worker. |
 | Models and tools | LangChain handles the Groq integration. The tool executor verifies permissions, arguments, and outputs before applying workflow state updates. V2 MCP tools enter the same execution path. |
 | Runs, events and persistence | The run service manages lifecycle, identifiers, result retrieval and event delivery. V1 uses bounded in-memory history. V2 stores run metadata and events in PostgreSQL and uses LangGraph checkpoints for resumable graph state. |
-| Policy and evaluation | Enforce V1 input and execution limits at the application boundary. V3 expands policy and budget controls and compares routing and output quality using versioned fixtures. |
+| Policy and evaluation | Enforce input and execution limits at the application boundary. V3 separates trusted model instructions from run data, requires allowlisted read-only tools, bounds handoff artifacts, and reserves a shared per-run token budget for live model attempts. Optional fallback uses approved Groq Free models. Versioned fixtures support evaluation of routing and output quality. |
 
 LangGraph gives the workflow explicit transitions so routing and termination can be tested independently of the model. Its checkpointer stores graph state by thread. AgentMesh owns application metadata, event contracts, and approval records. [LangGraph overview](https://docs.langchain.com/oss/python/langgraph/overview) · [LangGraph persistence](https://docs.langchain.com/oss/python/langgraph/persistence)
+
+## V3 evaluation contract
+
+- Run each versioned case through the bundled workflow and a single-agent search-and-draft baseline with shared catalog access and citation validation.
+- Score expected termination, tool outcome, evidence, and citations for both variants. Score worker routing for AgentMesh. Preserve expected rejections and unexpected failures in the report.
+- Capture the dataset hash, settings, runtime environment, logical model calls, wall time, and separately observed provider usage. Default to deterministic fixtures. Run one explicit paired case in live mode with a common Groq Free model.
 
 ## V1 run contract
 
@@ -80,6 +86,6 @@ LangGraph gives the workflow explicit transitions so routing and termination can
 - Use Vercel Hobby for the personal portfolio dashboard and one Render Free web service for the backend. Stream directly from Render to the browser and verify buffering, reconnects and cold starts on the deployed route. Keep the Render workspace free of a payment method so quota limits stop service or builds. Use Docker to reproduce the backend deployment locally. [Vercel Hobby plan](https://vercel.com/docs/plans/hobby) · [Render Free](https://render.com/docs/free)
 - Keep Groq on Free and make the model configurable. Verify supported models and the account's actual limits before live checks. Use fixture mode to keep development and demos useful during quota limits. [Groq rate limits](https://console.groq.com/docs/rate-limits) · [Groq billing FAQ](https://console.groq.com/docs/billing-faqs)
 - Introduce local PostgreSQL and Supabase Free in V2. Render's local filesystem is ephemeral, and Supabase Free can pause during low activity. Surface database unavailability to the operator. [Render Free](https://render.com/docs/free) · [Supabase pricing](https://supabase.com/pricing) · [Supabase project pausing](https://supabase.com/docs/guides/platform/free-project-pausing)
-- Use standard GitHub-hosted runners for V3 CI in the public repository. Keep CI credential-free with deterministic tests. [GitHub Actions billing and usage](https://docs.github.com/en/actions/concepts/billing-and-usage)
+- Use standard GitHub-hosted runners within the GitHub Free allowance for the private repository. Use deterministic fixtures and disposable PostgreSQL for CI. Keep production deployment manual and release the commit that passed the CI gate. [GitHub Actions billing and usage](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
 
 Recheck platform terms, quotas, and versions at the relevant release gate. Resume support, throughput, concurrency and model quality are release claims only after verification.
