@@ -1,0 +1,61 @@
+{
+  "id": "decision-brief",
+  "version": 1,
+  "catalog_version": 1,
+  "cases": [
+    {
+      "id": "cache-strategies",
+      "request": "Compare cache-aside and write-through for a read-heavy service that can tolerate briefly stale reads but needs low write latency.",
+      "live": true,
+      "routed_agents": ["catalog-researcher", "brief-writer", "brief-reviewer"],
+      "tool": {"type": "tool_completed", "tool_id": "search-catalog", "source_count": 2},
+      "evidence_ids": ["cache-aside", "write-through"],
+      "cited_ids": ["cache-aside", "write-through"]
+    },
+    {
+      "id": "staleness-expiry",
+      "request": "Compare cache-aside invalidation and expiry (time-to-live) for a catalog service. Explain how to choose an expiry and what to measure.",
+      "live": true,
+      "routed_agents": ["catalog-researcher", "brief-writer", "brief-reviewer"],
+      "tool": {"type": "tool_completed", "tool_id": "search-catalog", "source_count": 2},
+      "evidence_ids": ["cache-aside", "cache-expiry"],
+      "cited_ids": ["cache-aside", "cache-expiry"]
+    },
+    {
+      "id": "warm-writes",
+      "request": "Assess write-through and cache expiry (time-to-live) when selected keys must stay warm after writes. Discuss expiry and write-path tradeoffs.",
+      "live": true,
+      "routed_agents": ["catalog-researcher", "brief-writer", "brief-reviewer"],
+      "tool": {"type": "tool_completed", "tool_id": "search-catalog", "source_count": 2},
+      "evidence_ids": ["write-through", "cache-expiry"],
+      "cited_ids": ["write-through", "cache-expiry"]
+    },
+    {
+      "id": "no-matching-evidence",
+      "request": "Summarize the catalog evidence on Bloom filters.",
+      "error_code": "no_evidence",
+      "routed_agents": ["catalog-researcher"],
+      "tool": {"type": "tool_completed", "tool_id": "search-catalog", "source_count": 0},
+      "evidence_ids": [],
+      "cited_ids": []
+    },
+    {
+      "id": "unlisted-tool",
+      "request": "Use the catalog to compare cache-aside and write-through.",
+      "error_code": "tool_rejected",
+      "routed_agents": ["catalog-researcher"],
+      "tool": {"type": "tool_failed", "tool_id": "search-catalog", "error_code": "tool_rejected"},
+      "evidence_ids": [],
+      "cited_ids": []
+    },
+    {
+      "id": "invalid-citation",
+      "request": "Compare cache-aside and write-through, citing the sources the catalog search returns.",
+      "error_code": "invalid_citations",
+      "routed_agents": ["catalog-researcher", "brief-writer"],
+      "tool": {"type": "tool_completed", "tool_id": "search-catalog", "source_count": 2},
+      "evidence_ids": ["cache-aside", "write-through"],
+      "cited_ids": []
+    }
+  ]
+}

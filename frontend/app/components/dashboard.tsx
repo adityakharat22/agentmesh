@@ -11,21 +11,31 @@ import {
   type RunEvent, type RunHandle, type RunSnapshot, type RunStatus, type Workflow,
 } from "../../lib/runs";
 import { ExecutionGraph } from "./execution-graph";
+import { HandoffLineage } from "./handoff-lineage";
 
 const eventTitles: Record<RunEvent["type"], string> = {
   run_queued: "Run queued",
   run_started: "Run started",
   plan_started: "Planning started",
   plan_completed: "Plan accepted",
+  plan_failed: "Planning failed",
   task_started: "Worker assigned",
   task_completed: "Task completed",
+  task_failed: "Task failed",
   tool_completed: "Catalog searched",
+  tool_failed: "Tool failed",
+  model_usage: "Model usage reported",
+  model_fallback: "Fallback model selected",
+  approval_requested: "Approval requested",
+  approval_approved: "Approval granted",
+  approval_rejected: "Approval rejected",
+  approval_expired: "Approval expired",
   run_failed: "Run failed",
   run_succeeded: "Run completed",
 };
 
 const statusLabels: Record<RunStatus, string> = {
-  queued: "Queued", running: "Running", succeeded: "Succeeded", failed: "Failed",
+  queued: "Queued", running: "Running", awaiting_approval: "Awaiting approval", succeeded: "Succeeded", failed: "Failed",
 };
 
 function eventDetail(event: RunEvent) {
@@ -33,7 +43,7 @@ function eventDetail(event: RunEvent) {
   if (event.type === "task_started" && event.eligible_agent_ids.length > 1) {
     return `${event.agent_id} · ${event.eligible_agent_ids.length} eligible`;
   }
-  return event.agent_id ?? event.error_code;
+  return event.model_id ?? event.agent_id ?? event.error_code;
 }
 
 function Timeline({ events, watching }: { events: RunEvent[]; watching: boolean }) {
@@ -60,6 +70,7 @@ function Timeline({ events, watching }: { events: RunEvent[]; watching: boolean 
                 {event.type === "task_started" && event.eligible_agent_ids.length > 1 && (
                   <span className="event-candidates">Eligible: {event.eligible_agent_ids.join(", ")}</span>
                 )}
+                <HandoffLineage handoffs={event.handoffs} />
               </div>
               <time dateTime={event.timestamp}>
                 {new Date(event.timestamp).toLocaleTimeString([], {

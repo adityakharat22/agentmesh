@@ -21,6 +21,8 @@ out/
 *.tsbuildinfo
 next-env.d.ts
 .vercel/
+frontend/playwright-report/
+frontend/test-results/
 
 # Local operating system files
 .DS_Store

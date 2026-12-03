@@ -1,12 +1,18 @@
 import re
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from .registry import LocalTool
+from .registry import LocalTool, ToolRegistry
 
 CATALOG_TOOL_ID = "search-catalog"
 CATALOG_VERSION = 1
+
+
+class CatalogConfigurationError(ValueError):
+    """The selected catalog transport cannot be configured."""
 
 
 class CatalogQuery(BaseModel):
@@ -88,4 +94,26 @@ CATALOG_TOOL = LocalTool(
     input_schema=CatalogQuery,
     output_schema=CatalogResult,
     handler=search_catalog,
+    read_only=True,
 )
+
+
+def local_catalog_tools() -> ToolRegistry:
+    return ToolRegistry({CATALOG_TOOL_ID: CATALOG_TOOL})
+
+
+@asynccontextmanager
+async def open_catalog_tools(transport: str) -> AsyncIterator[ToolRegistry]:
+    if transport == "local":
+        yield local_catalog_tools()
+        return
+    if transport != "mcp":
+        raise CatalogConfigurationError("AGENTMESH_CATALOG_TRANSPORT must be 'local' or 'mcp'.")
+    try:
+        from .mcp_catalog import open_mcp_catalog_tools
+    except ModuleNotFoundError as exc:
+        if exc.name != "mcp":
+            raise
+        raise CatalogConfigurationError("Install AgentMesh with its mcp extra to enable the MCP catalog.") from None
+    async with open_mcp_catalog_tools() as tools:
+        yield tools

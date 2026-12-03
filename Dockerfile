@@ -4,7 +4,14 @@ RUN python -m venv /opt/agentmesh
 WORKDIR /build
 COPY pyproject.toml README.md ./
 COPY backend/agentmesh ./backend/agentmesh
-RUN /opt/agentmesh/bin/python -m pip install --no-cache-dir .
+ARG INSTALL_POSTGRES=false
+ARG INSTALL_MCP=false
+RUN extras=""; \
+    if [ "$INSTALL_POSTGRES" = "true" ]; then extras="postgres"; fi; \
+    if [ "$INSTALL_MCP" = "true" ]; then extras="${extras:+$extras,}mcp"; fi; \
+    target="."; \
+    if [ -n "$extras" ]; then target=".[$extras]"; fi; \
+    /opt/agentmesh/bin/python -m pip install --no-cache-dir "$target"
 
 FROM python:3.12-slim
 

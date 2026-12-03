@@ -48,7 +48,7 @@ def read_events(
     return events
 
 
-def smoke(client: httpx.Client, origin: str) -> None:
+def smoke(client: httpx.Client, origin: str, *, require_handoffs: bool = False) -> None:
     headers = {"Origin": origin}
     workflows = client.get("/api/v1/workflows", headers=headers)
     workflows.raise_for_status()
@@ -104,6 +104,17 @@ def smoke(client: httpx.Client, origin: str) -> None:
     citations = {source["source_id"] for source in snapshot["sources"]}
     if snapshot["status"] != "succeeded" or citations != {"cache-aside", "write-through"}:
         raise RuntimeError("The reviewed brief did not contain the expected citations.")
+    if created["access_token"] in json.dumps([events, snapshot]):
+        raise RuntimeError("The run token appeared in the fixture results.")
+    if require_handoffs:
+        handoffs = [handoff for event in events for handoff in event.get("handoffs", [])]
+        expected = {("research", "draft", 1), ("research", "review", 1), ("draft", "review", 2)}
+        if (
+            len(handoffs) != len(expected)
+            or {(h["source_task_id"], h["task_id"], h["hop"]) for h in handoffs} != expected
+            or any(handoff["correlation_id"] != created["run_id"] for handoff in handoffs)
+        ):
+            raise RuntimeError("The release did not expose the expected handoff lineage.")
     print(f"Fixture completed with {len(events)} events, replay after event {cursor}, and two citations.")
 
 
@@ -112,6 +123,7 @@ def main() -> None:
     parser.add_argument("--api-url", required=True)
     parser.add_argument("--origin", required=True, help="Exact origin of the dashboard.")
     parser.add_argument("--ready-timeout", default=90, type=float)
+    parser.add_argument("--require-handoffs", action="store_true", help="Verify the V3 handoff trace.")
     args = parser.parse_args()
     if args.ready_timeout <= 0:
         parser.error("--ready-timeout must be positive")
@@ -119,7 +131,7 @@ def main() -> None:
     with httpx.Client(base_url=args.api_url.rstrip("/"), timeout=20) as client:
         elapsed = wait_for_api(client, args.ready_timeout)
         print(f"API health check passed after {elapsed:.1f}s.")
-        smoke(client, args.origin.rstrip("/"))
+        smoke(client, args.origin.rstrip("/"), require_handoffs=args.require_handoffs)
 
 
 if __name__ == "__main__":

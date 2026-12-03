@@ -22,6 +22,13 @@ dev = [
     "httpx>=0.28.1,<1",
     "pytest>=9,<10",
 ]
+postgres = [
+    "langgraph-checkpoint-postgres>=3.2.1,<4",
+    "psycopg[binary,pool]>=3.2,<4",
+]
+mcp = [
+    "mcp>=2.3,<3",
+]
 
 [tool.setuptools.packages.find]
 where = ["backend"]
@@ -29,7 +36,9 @@ include = ["agentmesh", "agentmesh.*"]
 namespaces = false
 
 [tool.setuptools.package-data]
+"agentmesh.evaluation" = ["decision-brief-v1.json"]
 "agentmesh.registry" = ["definitions.toml"]
+"agentmesh.runs" = ["migrations/*.sql"]
 
 [tool.pytest.ini_options]
 testpaths = ["backend/tests"]

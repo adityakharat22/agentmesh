@@ -47,6 +47,8 @@ class WorkflowDefinition(Definition):
     supervisor_agent_id: Identifier
     worker_agent_ids: IdList = Field(min_length=1)
     task_capability_ids: IdList = Field(min_length=1)
+    max_parallel_tasks: int = Field(default=1, strict=True, ge=1, le=4)
+    max_attempts: int = Field(default=1, strict=True, ge=1, le=3)
 
 
 class RegistryConfig(Definition):

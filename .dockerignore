@@ -5,4 +5,6 @@
 !backend/agentmesh/
 !backend/agentmesh/**/
 !backend/agentmesh/**/*.py
+!backend/agentmesh/evaluation/decision-brief-v1.json
+!backend/agentmesh/runs/migrations/*.sql
 !backend/agentmesh/registry/definitions.toml
