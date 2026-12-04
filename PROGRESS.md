@@ -7,7 +7,7 @@
 | 1. Project initialization and environment setup | Verified and approved |
 | 2. Agent and workflow registry | Verified and approved |
 | 3. Sequential execution and dynamic routing | Verified and approved |
-| 4. Model adapter, tool calling and first workflow | Approved to proceed after offline verification. Live Groq check pending |
+| 4. Model adapter, tool calling and first workflow | Verified offline and with Groq Free. Approved |
 | 5. Runs API and execution visualization | Verified locally and approved |
 | 6. Free-tier public deployment | Public dashboard and API verified and approved |
 | 7. PostgreSQL and checkpoints | Verified locally and on Supabase Free. Maintainer approved proceeding |
@@ -185,3 +185,9 @@
 - Deployed that exact commit to the existing Render Free service. The live deployment is `dep-dc8pfq0n74is73a6kk3g` and the previous deployment is `dep-dc5sjs6c6qcc73a9g2pg`. Verified the public fixture configuration, CORS, authenticated SSE replay after event 3, three handoffs, and two citations. [Render service](https://dashboard.render.com/web/srv-dc5sjrmc6qcc73a9g1t0)
 - Built and verified a staged frontend from the merged commit on Vercel Hobby and promoted `dpl_7RhBRkw4UcC4gcyPaqaGm9uFU4oA`. The previous production deployment is `dpl_5uAWZdECtqKfpryG1ZTyPSwuidfq`. Revoked the automation bypass created by the authenticated preview check and verified Vercel Authentication was active.
 - The promoted dashboard returned HTTP 200 in signed-out Chromium. A complete sample showed 12 events, three agent handoffs, and the two expected citations. The public demo uses deterministic model responses and the local catalog. [Public dashboard](https://agentmesh-three-lemon.vercel.app)
+
+## 2026-12-04 · Live Groq decision brief verified
+
+- Ran one live `cache-strategies` decision brief locally on Windows with Python 3.12.1 and the in-process catalog. The run used Groq Free with `openai/gpt-oss-20b`, temperature 0, low reasoning effort, a 1,024-token completion cap per request, a 24,000-token run budget, and fallback disabled.
+- The research, writing, and review agents completed. One catalog search succeeded. The reviewed brief cited `cache-aside`, `write-through`, and `cache-expiry`. The run had no provider errors.
+- End-to-end wall time was 4.330 seconds for this single sample. Groq reported 2,776 tokens across four responses. These measurements describe the live workflow smoke check. The paired benchmark results above use offline fixtures.
