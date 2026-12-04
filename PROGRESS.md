@@ -1,6 +1,6 @@
 # AgentMesh progress
 
-**V3 · Step 15. Testing and CI/CD** (verified locally, publication pending).
+**V3 · Step 15. Testing and CI/CD** (GitHub Actions passed and the public fixture is live).
 
 | Step | Status |
 | --- | --- |
@@ -18,7 +18,7 @@
 | 12. Agent communication protocol | Verified and approved |
 | 13. Guardrails, model fallback and token budgets | Verified and approved |
 | 14. Evaluation and benchmarking | Verified and approved |
-| 15. Testing and CI/CD | Verified locally. GitHub-hosted CI and public release pending |
+| 15. Testing and CI/CD | Verified locally and on GitHub Actions. Public V3 fixture verified |
 
 ## 2026-11-28 · Workspace inspection and documentation
 
@@ -178,3 +178,10 @@
 - Fixed the Docker build allowlist to package the evaluation dataset. The candidate Linux image passed all six fixture benchmark cases for both variants with networking disabled. The candidate then passed the public API smoke with V3 handoffs on a loopback port. Replacing it on that port with the image rebuilt from `b9fb368` passed the legacy fixture smoke with 12 events, replay after event 3, and two citations.
 - The existing public dashboard returned HTTP 200. The existing V1 API became reachable after 22.7 seconds in this check and completed one fixture with 12 events and two citations. Added [release gates, rollback steps, and a portfolio walkthrough](docs/RELEASE.md).
 - The private repository's remote `main` was verified at `b9fb368`. The candidate is ready for review. GitHub-hosted CI and a public V3 rollout require publication of the candidate.
+
+## 2026-12-03 · V3 public fixture release verified
+
+- The maintainer merged [PR #1](https://github.com/adityakharat22/agentmesh/pull/1) and approved the release. Verified that the merged source tree matches the reviewed candidate. [GitHub Actions on the merged commit](https://github.com/adityakharat22/agentmesh/actions/runs/47149195418) passed for `f3cca512147240865ef21af9352984c11ac1d67f`.
+- Deployed that exact commit to the existing Render Free service. The live deployment is `dep-dc8pfq0n74is73a6kk3g` and the previous deployment is `dep-dc5sjs6c6qcc73a9g2pg`. Verified the public fixture configuration, CORS, authenticated SSE replay after event 3, three handoffs, and two citations. [Render service](https://dashboard.render.com/web/srv-dc5sjrmc6qcc73a9g1t0)
+- Built and verified a staged frontend from the merged commit on Vercel Hobby and promoted `dpl_7RhBRkw4UcC4gcyPaqaGm9uFU4oA`. The previous production deployment is `dpl_5uAWZdECtqKfpryG1ZTyPSwuidfq`. Revoked the automation bypass created by the authenticated preview check and verified Vercel Authentication was active.
+- The promoted dashboard returned HTTP 200 in signed-out Chromium. A complete sample showed 12 events, three agent handoffs, and the two expected citations. The public demo uses deterministic model responses and the local catalog. [Public dashboard](https://agentmesh-three-lemon.vercel.app)

@@ -2,7 +2,7 @@
 
 AgentMesh is a configurable multi-agent orchestration platform. It is designed to register specialized agents, route tasks by capability, execute workflows with tools, and make each run inspectable.
 
-**Project status:** The V1 fixture dashboard is live. Open it and choose **Run sample** to inspect routing, tool activity, and the cited brief. [Public dashboard](https://agentmesh-three-lemon.vercel.app) · [API health](https://agentmesh-api-zbzk.onrender.com/health) · [Progress](PROGRESS.md)
+**Project status:** The public demo runs the V3 decision-brief fixture. Choose **Run sample** to inspect routing, tool activity, agent handoffs, and the cited brief. [Public dashboard](https://agentmesh-three-lemon.vercel.app) · [API health](https://agentmesh-api-zbzk.onrender.com/health) · [Progress](PROGRESS.md)
 
 ## Run the backend locally
 
